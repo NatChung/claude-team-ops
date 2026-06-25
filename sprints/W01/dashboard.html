@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude-team-ops dashboard — W01 (Day)</title>
+<style>
+  :root {
+    --bg:        oklch(98.5% 0.005 240);
+    --bg-2:      oklch(96.5% 0.008 240);
+    --card:      oklch(99.5% 0.003 240);
+    --ink:       oklch(20%   0.01  240);
+    --muted:     oklch(45%   0.012 240);
+    --border:    oklch(92%   0.006 240);
+
+    --red:       oklch(55%   0.20  25);
+    --amber:     oklch(60%   0.17  65);
+    --green:     oklch(50%   0.15 150);
+    --blue:      oklch(55%   0.18 240);
+
+    --red-tint:    oklch(97% 0.025  25);
+    --amber-tint:  oklch(97% 0.04   75);
+    --green-tint:  oklch(97% 0.025 150);
+    --blue-tint:   oklch(97% 0.025 240);
+    --red-edge:    oklch(80% 0.10   25);
+    --amber-edge:  oklch(82% 0.10   70);
+    --green-edge:  oklch(80% 0.09  150);
+    --blue-edge:   oklch(80% 0.10  240);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; font-size: 15px; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { margin-bottom: 20px; }
+  header h1 { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  header .meta { color: var(--muted); font-size: 13px; }
+  section { margin-top: 28px; }
+  h2 { margin: 0 0 12px; font-size: 16px; font-weight: 700; color: var(--ink); border-bottom: 2px solid var(--ink); padding-bottom: 4px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; margin-bottom: 10px; }
+  .card h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--ink); }
+
+  /* Scores */
+  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .score { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+  .score .num { font-size: 36px; font-weight: 700; line-height: 1; }
+  .score .label { font-size: 12px; color: var(--muted); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .score .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .score.real { border-color: var(--red-edge); }
+  .score.real .num { color: var(--red); }
+  .score.cope { background: var(--bg-2); }
+  .score.cope .num { color: var(--muted); }
+  .score.info { border-color: var(--blue-edge); }
+  .score.info .num { color: var(--blue); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+  td.score-cell { font-weight: 700; }
+  .pass { color: var(--green); }
+  .fail { color: var(--red); }
+  .warn { color: var(--amber); }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 4px; background: var(--amber-tint); color: var(--amber); font-size: 11px; font-weight: 600; margin-left: 6px; vertical-align: middle; }
+  .badge.warn { background: var(--amber-tint); color: var(--amber); }
+  .badge.pass { background: var(--green-tint); color: var(--green); }
+  .badge.fail { background: var(--red-tint); color: var(--red); }
+
+  /* Highlight callout (no side-stripe) */
+  .highlight { background: var(--amber-tint); border: 1px solid var(--amber-edge); padding: 12px 14px; border-radius: 6px; margin: 8px 0; }
+  .highlight strong { color: var(--ink); }
+
+  /* PG Hypothesis (flat list inside card, no nested cards) */
+  .hypothesis-list { margin: 0; }
+  .hypothesis-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .hypothesis-item:first-child { padding-top: 0; }
+  .hypothesis-item:last-child { padding-bottom: 0; border-bottom: none; }
+  .hypothesis-label { font-weight: 600; color: var(--ink); font-size: 13px; margin-bottom: 4px; }
+  .hypothesis-text { margin: 4px 0; }
+  .hypothesis-q { font-size: 13px; color: var(--amber); font-style: italic; margin-top: 4px; }
+
+  /* People cards (no side-stripe, bg tint signals state) */
+  .people { display: flex; flex-direction: column; gap: 10px; }
+  .person { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; }
+  .person h3 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+  .person .status { color: var(--muted); font-size: 13px; font-style: italic; }
+  .person.done { background: var(--green-tint); border-color: var(--green-edge); }
+  .person.done .highlight { background: var(--card); border-color: var(--border); }
+  .person.pending { background: var(--bg-2); border-style: dashed; }
+  .person-meta { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  /* Collapsible details */
+  details { margin-top: 10px; }
+  details summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); padding: 4px 0; user-select: none; transition: color 150ms ease-out; }
+  details summary:hover { color: var(--ink); }
+  details summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 2px; }
+  details[open] summary { color: var(--ink); }
+  details table { font-size: 13px; margin-top: 8px; }
+
+  /* Retro feedback cells */
+  .fb-from { font-weight: 600; min-width: 80px; }
+  .fb-action { color: var(--blue); }
+
+  /* Consensus phase list */
+  .consensus-list { margin: 6px 0 0 16px; padding: 0; }
+  .consensus-list li { margin: 4px 0; }
+
+  /* ===== Viz layer ===== */
+
+  /* Top status strip (glance row under header) */
+  .status-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .strip-widget {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    min-height: 76px;
+  }
+  .strip-widget.attention { border-color: var(--red-edge); background: var(--red-tint); }
+  .strip-widget.partial   { border-color: var(--amber-edge); background: var(--amber-tint); }
+  .strip-widget.ok        { border-color: var(--green-edge); background: var(--green-tint); }
+  .strip-widget.warn      { border-color: var(--amber-edge); }
+  .strip-widget.danger    { border-color: var(--red-edge); }
+  .widget-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+  .widget-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+  .widget-value { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .widget-note  { font-size: 12px; color: var(--muted); }
+  .widget-dots  { display: flex; gap: 4px; flex-wrap: wrap; margin: 2px 0; }
+  .widget-ring  { flex-shrink: 0; }
+
+  /* SVG ring */
+  .ring { display: block; }
+  .ring .ring-track { fill: none; stroke: var(--border); stroke-width: 3; }
+  .ring .ring-fill  { fill: none; stroke: var(--blue); stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray 250ms ease-out; }
+  .ring.danger .ring-fill { stroke: var(--red); }
+  .ring.warn   .ring-fill { stroke: var(--amber); }
+  .ring.ok     .ring-fill { stroke: var(--green); }
+  .ring.empty  .ring-track { stroke-dasharray: 2 3; }
+  .ring .ring-text { font-size: 9px; font-weight: 700; fill: var(--ink); font-family: inherit; }
+  .ring.danger .ring-text { fill: var(--red); }
+  .ring.ok     .ring-text { fill: var(--green); }
+  .ring.empty  .ring-text { fill: var(--muted); font-weight: 500; }
+
+  /* KVM chip (used in widgets + section strip) */
+  .kvm-chip {
+    width: 16px; height: 16px;
+    border-radius: 3px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    display: inline-block;
+    cursor: help;
+    transition: transform 120ms ease-out;
+  }
+  .kvm-chip:hover { transform: scale(1.15); }
+  .kvm-chip.pass { background: var(--green); border-color: var(--green-edge); }
+  .kvm-chip.warn { background: var(--amber); border-color: var(--amber-edge); }
+  .kvm-chip.fail { background: var(--card); border-color: var(--red-edge); }
+
+  /* KVM section heatmap strip (sits above the KVM detail table in PG section) */
+  .kvm-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kvm-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .kvm-section-name { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+  .kvm-section .widget-dots { margin-bottom: 6px; }
+  .kvm-section-summary { font-size: 12px; color: var(--muted); }
+
+  /* Sprint axis bars (replaces 4-row breakdown table) */
+  .axes-list { display: flex; flex-direction: column; }
+  .axis-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .axis-item:first-child { padding-top: 0; }
+  .axis-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .axis-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) minmax(140px, 2fr) 130px;
+    gap: 14px;
+    align-items: center;
+  }
+  .axis-name-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .axis-name { font-weight: 600; font-size: 14px; color: var(--ink); }
+  .axis-target { font-size: 12px; color: var(--muted); }
+  .axis-bar {
+    height: 10px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .axis-bar-fill { height: 100%; transition: width 300ms ease-out; }
+  .axis-bar-fill.pass { background: var(--green); }
+  .axis-bar-fill.warn { background: var(--amber); }
+  .axis-bar-fill.fail { background: transparent; }
+  .axis-result { font-size: 13px; font-weight: 700; text-align: right; }
+  .axis-result.pass { color: var(--green); }
+  .axis-result.fail { color: var(--red); }
+  .axis-result.warn { color: var(--amber); }
+  .axis-why { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  /* Person header (ring + name/scores) */
+  .person-header { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+  .person-info { flex: 1; min-width: 0; }
+  .person-info h3 { margin: 0 0 2px; }
+  .person-scores { margin: 0; font-size: 14px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .person-pg-score { color: var(--muted); font-size: 13px; }
+  .person-ring { flex-shrink: 0; }
+
+  /* Section-level collapsible (PG / Sprint / Pre-retro / AI) — overrides generic `details summary` rules */
+  details.section-collapsible { margin: 0; }
+  details.section-collapsible > summary {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    border-bottom: 2px solid var(--ink);
+    padding: 4px 0;
+    margin: 0 0 12px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    color: var(--ink);
+    font-weight: normal;
+    text-transform: none;
+    font-size: inherit;
+    flex-wrap: wrap;
+  }
+  details.section-collapsible > summary::-webkit-details-marker { display: none; }
+  details.section-collapsible > summary::marker { display: none; }
+  details.section-collapsible > summary::before {
+    content: '▸';
+    display: inline-block;
+    font-size: 13px;
+    color: var(--muted);
+    flex-shrink: 0;
+    width: 12px;
+    transition: transform 180ms ease-out;
+  }
+  details.section-collapsible[open] > summary::before { transform: rotate(90deg); }
+  details.section-collapsible > summary > h2 {
+    margin: 0;
+    border-bottom: none;
+    padding-bottom: 0;
+    flex: 0 0 auto;
+  }
+  details.section-collapsible > summary > .summary-meta {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  details.section-collapsible > summary:hover { background: var(--bg-2); }
+  details.section-collapsible > summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 2px; }
+  .phase-chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--ink);
+  }
+
+  /* Per-person card collapsible */
+  details.person-collapsible { margin: 0; }
+  details.person-collapsible > summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    color: var(--ink);
+    font-weight: normal;
+    text-transform: none;
+    font-size: inherit;
+  }
+  details.person-collapsible > summary::-webkit-details-marker { display: none; }
+  details.person-collapsible > summary::marker { display: none; }
+  details.person-collapsible > summary::after {
+    content: '▸';
+    display: inline-block;
+    font-size: 14px;
+    color: var(--muted);
+    margin-left: auto;
+    flex-shrink: 0;
+    transition: transform 180ms ease-out;
+  }
+  details.person-collapsible[open] > summary::after { transform: rotate(90deg); }
+  details.person-collapsible > summary .person-info { flex: 1; min-width: 0; }
+  details.person-collapsible > summary .person-info h3 { margin: 0 0 4px; }
+  .person-summary-line {
+    font-size: 13px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .person-body { margin-top: 12px; }
+
+  /* Daily attendance grid */
+  .daily-grid { display: flex; flex-direction: column; gap: 8px; }
+  .daily-row { display: flex; align-items: center; gap: 8px; }
+  .daily-person-label { width: 52px; font-size: 13px; font-weight: 600; color: var(--ink); flex-shrink: 0; }
+  .daily-cells { display: flex; gap: 4px; flex-wrap: nowrap; }
+  .daily-cell {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 5px; border: 1px solid var(--border);
+    font-size: 11px; font-weight: 600; cursor: default;
+    transition: transform 120ms ease-out;
+  }
+  .daily-cell:hover { transform: scale(1.08); }
+  .daily-cell .day-label { font-size: 11px; line-height: 1; }
+  .daily-cell .day-wd { font-size: 10px; color: inherit; opacity: 0.75; margin-top: 2px; }
+  .daily-cell.done { background: var(--green-tint); border-color: var(--green-edge); color: var(--green); }
+  .daily-cell.missing { background: var(--red-tint); border-color: var(--red-edge); color: var(--red); }
+  .daily-cell.future { background: var(--bg-2); border-color: var(--border); color: var(--muted); }
+
+  footer { margin-top: 40px; color: var(--muted); font-size: 12px; text-align: center; }
+  footer code { background: var(--bg-2); padding: 1px 5px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>claude-team-ops — W01 dashboard</h1>
+    <div class="meta">2026-01-05 – 2026-01-11</div>
+  </header>
+
+  <section class="status-strip" aria-label="Sprint status at a glance">
+    <div class="strip-widget">
+      <div class="widget-ring"><svg class="ring ok" viewBox="0 0 36 36" width="52" height="52" role="img" aria-label="25 percent">
+  <g transform="rotate(-90 18 18)">
+    <circle cx="18" cy="18" r="15.915" class="ring-track" />
+    <circle cx="18" cy="18" r="15.915" class="ring-fill" stroke-dasharray="25 75" />
+  </g>
+  <text x="18" y="22" text-anchor="middle" class="ring-text">25%</text>
+</svg></div>
+      <div class="widget-body">
+        <div class="widget-label">PG window</div>
+        <div class="widget-value">Day 7 / 28</div>
+        <div class="widget-note">25% time used</div>
+      </div>
+    </div>
+    <div class="strip-widget attention">
+      <div class="widget-body">
+        <div class="widget-label">Cash 軸 軸</div>
+        <div class="widget-dots"><span class="kvm-chip fail" title="新合約 / 意向書 — 未達"></span><span class="kvm-chip warn" title="Pipeline 合格 lead — 進行中"></span></div>
+        <div class="widget-value">0/2 hit · 1 partial</div>
+      </div>
+    </div>
+    <div class="strip-widget ok">
+      <div class="widget-body">
+        <div class="widget-label">Dev 軸 軸</div>
+        <div class="widget-dots"><span class="kvm-chip pass" title="Client-A 原型 demo v0.1 — 達成"></span><span class="kvm-chip warn" title="技術棧文件 — 部分"></span></div>
+        <div class="widget-value">1/2 hit · 1 partial</div>
+      </div>
+    </div>
+    <div class="strip-widget partial">
+      <div class="widget-body">
+        <div class="widget-label">Ops 軸 軸</div>
+        <div class="widget-dots"><span class="kvm-chip pass" title="財務帳戶開立 — 達成"></span><span class="kvm-chip fail" title="合約範本法務 review — 未達"></span></div>
+        <div class="widget-value">1/2 hit</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <details class="section-collapsible" open>
+      <summary>
+        <h2>每日 daily 出席</h2>
+        <span class="summary-meta">Founder 3/7 · Dev-Partner 3/7 · Ops-Partner 3/7</span>
+      </summary>
+      <div class="card">
+        <div class="daily-grid">
+      <div class="daily-row">
+        <div class="daily-person-label">Founder</div>
+        <div class="daily-cells"><div class="daily-cell missing" title="2026-01-05 Founder ✗"><span class="day-label">1/5</span><span class="day-wd">一</span></div><div class="daily-cell done" title="2026-01-06 Founder ✓"><span class="day-label">1/6</span><span class="day-wd">二</span></div><div class="daily-cell done" title="2026-01-07 Founder ✓"><span class="day-label">1/7</span><span class="day-wd">三</span></div><div class="daily-cell done" title="2026-01-08 Founder ✓"><span class="day-label">1/8</span><span class="day-wd">四</span></div><div class="daily-cell missing" title="2026-01-09 Founder ✗"><span class="day-label">1/9</span><span class="day-wd">五</span></div><div class="daily-cell missing" title="2026-01-10 Founder ✗"><span class="day-label">1/10</span><span class="day-wd">六</span></div><div class="daily-cell missing" title="2026-01-11 Founder ✗"><span class="day-label">1/11</span><span class="day-wd">日</span></div></div>
+      </div>
+      <div class="daily-row">
+        <div class="daily-person-label">Dev-Partner</div>
+        <div class="daily-cells"><div class="daily-cell missing" title="2026-01-05 Dev-Partner ✗"><span class="day-label">1/5</span><span class="day-wd">一</span></div><div class="daily-cell done" title="2026-01-06 Dev-Partner ✓"><span class="day-label">1/6</span><span class="day-wd">二</span></div><div class="daily-cell done" title="2026-01-07 Dev-Partner ✓"><span class="day-label">1/7</span><span class="day-wd">三</span></div><div class="daily-cell done" title="2026-01-08 Dev-Partner ✓"><span class="day-label">1/8</span><span class="day-wd">四</span></div><div class="daily-cell missing" title="2026-01-09 Dev-Partner ✗"><span class="day-label">1/9</span><span class="day-wd">五</span></div><div class="daily-cell missing" title="2026-01-10 Dev-Partner ✗"><span class="day-label">1/10</span><span class="day-wd">六</span></div><div class="daily-cell missing" title="2026-01-11 Dev-Partner ✗"><span class="day-label">1/11</span><span class="day-wd">日</span></div></div>
+      </div>
+      <div class="daily-row">
+        <div class="daily-person-label">Ops-Partner</div>
+        <div class="daily-cells"><div class="daily-cell missing" title="2026-01-05 Ops-Partner ✗"><span class="day-label">1/5</span><span class="day-wd">一</span></div><div class="daily-cell done" title="2026-01-06 Ops-Partner ✓"><span class="day-label">1/6</span><span class="day-wd">二</span></div><div class="daily-cell done" title="2026-01-07 Ops-Partner ✓"><span class="day-label">1/7</span><span class="day-wd">三</span></div><div class="daily-cell done" title="2026-01-08 Ops-Partner ✓"><span class="day-label">1/8</span><span class="day-wd">四</span></div><div class="daily-cell missing" title="2026-01-09 Ops-Partner ✗"><span class="day-label">1/9</span><span class="day-wd">五</span></div><div class="daily-cell missing" title="2026-01-10 Ops-Partner ✗"><span class="day-label">1/10</span><span class="day-wd">六</span></div><div class="daily-cell missing" title="2026-01-11 Ops-Partner ✗"><span class="day-label">1/11</span><span class="day-wd">日</span></div></div>
+      </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <details class="section-collapsible" open>
+      <summary>
+        <h2>Q1 PG: 首個付費客戶 roll-up(Day 7 / 28 (2026-01-05 – 2026-02-01))</h2>
+        <span class="summary-meta">6 KVM · 2 pass · 2 partial · Day 7/28</span>
+      </summary>
+
+      <div class="card" style="margin-bottom: 14px;">
+        <h3>PG Hypothesis — retro 逐條對</h3>
+      <div class="hypothesis-list">
+        <div class="hypothesis-item">
+          <div class="hypothesis-label">Hypothesis 1: B2B 冷啟動</div>
+          <div class="hypothesis-text">若 Founder 親自跑業務 + Dev-Partner 快速原型,可在 28 天內取得首份付費合約。</div>
+          <div class="hypothesis-q">→ W01 後:兩個 leads 都接觸了嗎?進到報價了嗎?Client-A 1/15 回應是否意向確認?</div>
+        </div>
+        <div class="hypothesis-item">
+          <div class="hypothesis-label">Hypothesis 2: Demo 作為銷售工具</div>
+          <div class="hypothesis-text">Client-A 的原型 demo 可作為銷售材料吸引同類客戶複製,加速 pipeline。</div>
+          <div class="hypothesis-q">→ W01 後:demo 有對外展示了嗎?是否有 new lead 因此產生?Client-A feedback 可否用於下次 pitch?</div>
+        </div>
+      </div>
+      </div>
+
+      <div class="scores">
+        <div class="score real">
+          <div class="num">25%</div>
+          <div class="label">PG 處境真分</div>
+          <div class="note">Cash 軸 0% 是主軸,拉低 PG 整體真分。Dev + Ops 是 support。</div>
+        </div>
+        <div class="score cope">
+          <div class="num">50%</div>
+          <div class="label">PG 文字平權分</div>
+          <div class="note">6 KVM: 2 pass / 2 partial / 2 fail → ~50%。</div>
+        </div>
+        <div class="score info">
+          <div class="num">Day 7 / 28</div>
+          <div class="label">PG 時程</div>
+          <div class="note">Q1 PG 4 週 window。第一週完成。</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top: 14px;">
+        <h3>Q1 PG: 首個付費客戶 KVM 6 條 breakdown</h3>
+        <div class="kvm-strip">
+        <div class="kvm-section">
+          <div class="kvm-section-name">Cash 軸</div>
+          <div class="widget-dots"><span class="kvm-chip fail" title="新合約 / 意向書 — 未達"></span><span class="kvm-chip warn" title="Pipeline 合格 lead — 進行中"></span></div>
+          <div class="kvm-section-summary">0/2 hit · 1 partial</div>
+        </div>
+        <div class="kvm-section">
+          <div class="kvm-section-name">Dev 軸</div>
+          <div class="widget-dots"><span class="kvm-chip pass" title="Client-A 原型 demo v0.1 — 達成"></span><span class="kvm-chip warn" title="技術棧文件 — 部分"></span></div>
+          <div class="kvm-section-summary">1/2 hit · 1 partial</div>
+        </div>
+        <div class="kvm-section">
+          <div class="kvm-section-name">Ops 軸</div>
+          <div class="widget-dots"><span class="kvm-chip pass" title="財務帳戶開立 — 達成"></span><span class="kvm-chip fail" title="合約範本法務 review — 未達"></span></div>
+          <div class="kvm-section-summary">1/2 hit</div>
+        </div>
+        </div>
+        <table>
+          <thead><tr><th>區塊</th><th>KVM</th><th>Target</th><th>當前</th><th>達?</th></tr></thead>
+          <tbody>
+          <tr><td><strong>Cash 軸</strong></td><td>新合約 / 意向書</td><td>≥1 份</td><td>0</td><td class="fail">未達</td></tr>
+          <tr><td>Cash 軸</td><td>Pipeline 合格 lead</td><td>≥3 個</td><td>2 個</td><td class="warn">進行中</td></tr>
+          <tr><td><strong>Dev 軸</strong></td><td>Client-A 原型 demo v0.1</td><td>demo-ready</td><td>完成</td><td class="pass">達成</td></tr>
+          <tr><td>Dev 軸</td><td>技術棧文件</td><td>選定 + 文件化</td><td>進行中(1/9)</td><td class="warn">部分</td></tr>
+          <tr><td><strong>Ops 軸</strong></td><td>財務帳戶開立</td><td>開立 + 首月入帳確認</td><td>開立完成,入帳確認</td><td class="pass">達成</td></tr>
+          <tr><td>Ops 軸</td><td>合約範本法務 review</td><td>法務 review 完成</td><td>草稿完成,送審 blocked</td><td class="fail">未達</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="highlight" style="margin-top: 14px;">
+        <strong>Sprint vs PG 校準:</strong> W01 覆蓋 PG 第 1-7 天。Cash 軸主目標(首份合約)本週未達 — 若 W02 Client-A 1/15 仍未給意向書,需 retro chain 重評 PG hypothesis。Dev + Ops support 軸基本到位。
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <details class="section-collapsible">
+      <summary>
+        <h2>本 Sprint 分數</h2>
+        <span class="summary-meta">4 軸 · 1/4 hit · 處境真分 40% <span class="widget-dots"><span class="kvm-chip fail" title="Cash 生存"></span><span class="kvm-chip warn" title="Lead 漏斗"></span><span class="kvm-chip pass" title="Dev 交付"></span><span class="kvm-chip warn" title="Ops 行政"></span></span></span>
+      </summary>
+
+      <div class="scores">
+        <div class="score real">
+          <div class="num">40%</div>
+          <div class="label">處境真分(Cash weighted)</div>
+          <div class="note">Cash 主軸 0% 壓低全局。文字平權 67% 是 cope-out 數字。</div>
+        </div>
+        <div class="score cope">
+          <div class="num">67%</div>
+          <div class="label">文字平權分(4 軸 binary)</div>
+          <div class="note">4 軸: Cash fail / Lead warn / Dev pass / Ops warn → 2/4 pass + 2 partial。</div>
+        </div>
+        <div class="score info">
+          <div class="num">Day 7 / 28</div>
+          <div class="label">PG window 進度</div>
+          <div class="note">Q1 PG 28 天,第 7 天結束。25% 時間已用。</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top: 14px;">
+        <h3>4 軸 breakdown</h3>
+        <div class="axes-list">
+      <div class="axis-item">
+        <div class="axis-row">
+          <div class="axis-name-cell">
+            <div class="axis-name">Cash 生存</div>
+            <div class="axis-target">取得 ≥1 份新合約 / 意向書</div>
+          </div>
+          <div class="axis-bar"><div class="axis-bar-fill fail" style="width: 0%"></div></div>
+          <div class="axis-result fail">未達</div>
+        </div>
+        <div class="axis-why">Client-A demo 執行完成,對方表示 1/15 前給回應;本週結束前未取得意向書。Cash KVM 0%。</div>
+      </div>
+      <div class="axis-item">
+        <div class="axis-row">
+          <div class="axis-name-cell">
+            <div class="axis-name">Lead 漏斗</div>
+            <div class="axis-target">Pipeline 合格 lead ≥3 個</div>
+          </div>
+          <div class="axis-bar"><div class="axis-bar-fill warn" style="width: 50%"></div></div>
+          <div class="axis-result warn">部分達成</div>
+        </div>
+        <div class="axis-why">識別並接觸 Client-A、Client-B;公司 Y 退出(無預算)。當前合格 lead 數 = 2,目標 3。</div>
+      </div>
+      <div class="axis-item">
+        <div class="axis-row">
+          <div class="axis-name-cell">
+            <div class="axis-name">Dev 交付</div>
+            <div class="axis-target">Client-A 原型 v0.1 demo-ready</div>
+          </div>
+          <div class="axis-bar"><div class="axis-bar-fill pass" style="width: 100%"></div></div>
+          <div class="axis-result pass">達成 <span class="badge">⚠️ EASY</span></div>
+        </div>
+        <div class="axis-why">Dev-Partner 完成前後端串接 + 部署 + performance fix + walk-through。⚠️ easy-axis:純內部交付,無客戶驗收。</div>
+      </div>
+      <div class="axis-item">
+        <div class="axis-row">
+          <div class="axis-name-cell">
+            <div class="axis-name">Ops 行政</div>
+            <div class="axis-target">財務帳開立 + 合約範本草稿</div>
+          </div>
+          <div class="axis-bar"><div class="axis-bar-fill warn" style="width: 50%"></div></div>
+          <div class="axis-result warn">部分達成 <span class="badge">⚠️ EASY</span></div>
+        </div>
+        <div class="axis-why">帳戶開立完成、合約草稿定稿,但法務送審 blocked(法務顧問 1/9 無法收件)。⚠️ easy-axis:帳戶 + 草稿全自控,送審依賴外部。</div>
+      </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <details class="section-collapsible">
+      <summary>
+        <h2>Pre-retro 個人摘要</h2>
+        <span class="summary-meta">3 人 · Founder 40% · Dev-Partner 65% · Ops-Partner 55%</span>
+      </summary>
+      <div class="people">
+
+      <div class="person done">
+        <details class="person-collapsible">
+          <summary>
+            <div class="person-ring"><svg class="ring warn" viewBox="0 0 36 36" width="56" height="56" role="img" aria-label="40 percent">
+  <g transform="rotate(-90 18 18)">
+    <circle cx="18" cy="18" r="15.915" class="ring-track" />
+    <circle cx="18" cy="18" r="15.915" class="ring-fill" stroke-dasharray="40 60" />
+  </g>
+  <text x="18" y="22" text-anchor="middle" class="ring-text">40%</text>
+</svg></div>
+            <div class="person-info">
+              <h3>Founder ✓ <span class="person-pg-score">處境 40% · PG 25%</span></h3>
+              <div class="person-summary-line">最需改:每次 defer 當天附新 deadline,Client 接觸有進展當天寫 daily,不隔日補</div>
+            </div>
+          </summary>
+          <div class="person-body">
+            <div class="highlight">
+              <strong>最需改 1 件事:</strong>
+              每次 defer 當天附新 deadline,Client 接觸有進展當天寫 daily,不隔日補
+              <br><br>
+              <strong>下週第一個動作:</strong>
+              W02/1/12 daily 第一條:寫出 Client-B 資格審查結論(1/10 defer 後的真實狀態)
+            </div>
+        <details open>
+          <summary>W01 該做沒做 / 沒做法 list (2 條)</summary>
+          <table>
+            <thead><tr><th>Item</th><th>狀態</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td>Client-B lead 資格審查</td><td class="warn"><strong>defer</strong></td><td>1/8 defer → 1/10 deadline,但 1/10 無 daily 驗收紀錄。W02 retro 前需確認真實狀態。</td></tr>
+              <tr><td>報價單寄送 Client-A</td><td class="fail"><strong>未做</strong></td><td>尚未進入報價討論,需等 1/15 對方回應後再動。</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <details open>
+          <summary>其他人對 Founder 觀察的補充 + 本人回應(W01 retro 大匯總)</summary>
+          <table>
+            <thead><tr><th>來自</th><th>觀察 / 問題</th><th>建議行動</th></tr></thead>
+            <tbody>
+              <tr><td class="fb-from">Dev-Partner</td><td>Founder 在 1/8 daily 提到 defer Client-B 至 1/10,但 1/10 沒有 daily 驗收紀錄,defer 鏈路斷掉。</td><td class="fb-action">每次 defer:① 當天寫原因 + 新 deadline;② 新 deadline 當天 daily MUST 有驗收紀錄。</td></tr>
+              <tr><td class="fb-from">Ops-Partner</td><td>Client-A demo 結果 1/8 有當天寫(好),但 1/7 defer 是 1/8 才看到,影響 Ops 行政方向判斷一天。</td><td class="fb-action">Client 接觸有進展 → 當天 daily 寫,不隔日補。</td></tr>
+              <tr><td class="fb-from">Founder(回應)</td><td>兩點成立。W01 daily 紀律自評 60 分。defer 鏈路斷點確實存在。</td><td class="fb-action">W02 起:defer 新 deadline 日當天必有驗收紀錄;Client 進展當天寫 daily。</td></tr>
+            </tbody>
+          </table>
+        </details>
+            <p class="person-meta">
+              詳:<code>sprints/W01/pre-retro/founder.md</code>
+            </p>
+          </div>
+        </details>
+      </div>
+
+      <div class="person done">
+        <details class="person-collapsible">
+          <summary>
+            <div class="person-ring"><svg class="ring warn" viewBox="0 0 36 36" width="56" height="56" role="img" aria-label="65 percent">
+  <g transform="rotate(-90 18 18)">
+    <circle cx="18" cy="18" r="15.915" class="ring-track" />
+    <circle cx="18" cy="18" r="15.915" class="ring-fill" stroke-dasharray="65 35" />
+  </g>
+  <text x="18" y="22" text-anchor="middle" class="ring-text">65%</text>
+</svg></div>
+            <div class="person-info">
+              <h3>Dev-Partner ✓ <span class="person-pg-score">處境 65% · PG 80%</span></h3>
+              <div class="person-summary-line">最需改:defer 當天立即在 daily 寫明,不等隔天補,確保跨人資訊同步即時</div>
+            </div>
+          </summary>
+          <div class="person-body">
+            <div class="highlight">
+              <strong>最需改 1 件事:</strong>
+              defer 當天立即在 daily 寫明,不等隔天補,確保跨人資訊同步即時
+              <br><br>
+              <strong>下週第一個動作:</strong>
+              W02/1/12 plan 第一條:把 API spec 寫進計畫並標 deadline 1/13
+            </div>
+        <details open>
+          <summary>W01 該做沒做 / 沒做法 list (1 條)</summary>
+          <table>
+            <thead><tr><th>Item</th><th>狀態</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td>技術棧文件(API spec)</td><td class="warn"><strong>defer</strong></td><td>1/7 defer → 1/9 deadline(文件)+ W02/1/13(API spec)。文件部分進行中。</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <details open>
+          <summary>其他人對 Dev-Partner 觀察的補充 + 本人回應(W01 retro 大匯總)</summary>
+          <table>
+            <thead><tr><th>來自</th><th>觀察 / 問題</th><th>建議行動</th></tr></thead>
+            <tbody>
+              <tr><td class="fb-from">Founder</td><td>1/6 demo 順利,但 1/7 defer API spec 後隔天才在 daily 補寫,造成跨人資訊同步慢一天。</td><td class="fb-action">defer 當天 daily MUST 寫明,不等隔天補。</td></tr>
+              <tr><td class="fb-from">Ops-Partner</td><td>Dev-Partner W01 三天 daily 全部更新,執行習慣是三人中最穩定的。</td><td class="fb-action">繼續保持;Dev-Partner 與 Ops-Partner 互相觀察本場 skip,W02 第一個 daily 補上。</td></tr>
+              <tr><td class="fb-from">Dev-Partner(回應)</td><td>1/7 defer 確實漏寫當天,會改進。API spec 預計 W02/1/13 前完成。</td><td class="fb-action">API spec 加進 W02 plan 並標 deadline 1/13。</td></tr>
+            </tbody>
+          </table>
+        </details>
+            <p class="person-meta">
+              詳:<code>sprints/W01/pre-retro/dev-partner.md</code>
+            </p>
+          </div>
+        </details>
+      </div>
+
+      <div class="person done">
+        <details class="person-collapsible">
+          <summary>
+            <div class="person-ring"><svg class="ring warn" viewBox="0 0 36 36" width="56" height="56" role="img" aria-label="55 percent">
+  <g transform="rotate(-90 18 18)">
+    <circle cx="18" cy="18" r="15.915" class="ring-track" />
+    <circle cx="18" cy="18" r="15.915" class="ring-fill" stroke-dasharray="55 45" />
+  </g>
+  <text x="18" y="22" text-anchor="middle" class="ring-text">55%</text>
+</svg></div>
+            <div class="person-info">
+              <h3>Ops-Partner ✓ <span class="person-pg-score">處境 55% · PG 60%</span></h3>
+              <div class="person-summary-line">最需改:主動追 Founder 確認時間點而非等待,把「等對方」轉化為「設 follow-up deadline」</div>
+            </div>
+          </summary>
+          <div class="person-body">
+            <div class="highlight">
+              <strong>最需改 1 件事:</strong>
+              主動追 Founder 確認時間點而非等待,把「等對方」轉化為「設 follow-up deadline」
+              <br><br>
+              <strong>下週第一個動作:</strong>
+              W02/1/12 立即確認法務可收件日期並寫進 plan,不等對方主動通知
+            </div>
+        <details open>
+          <summary>W01 該做沒做 / 沒做法 list (1 條)</summary>
+          <table>
+            <thead><tr><th>Item</th><th>狀態</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td>合約範本送法務審核</td><td class="fail"><strong>blocked</strong></td><td>法務顧問 1/9 無法收件,最快 1/12 送出。Ops-Partner 需主動確認收件日。</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <details open>
+          <summary>其他人對 Ops-Partner 觀察的補充 + 本人回應(W01 retro 大匯總)</summary>
+          <table>
+            <thead><tr><th>來自</th><th>觀察 / 問題</th><th>建議行動</th></tr></thead>
+            <tbody>
+              <tr><td class="fb-from">Founder</td><td>1/6 主動追付款方式確認很好,有推進感。法務 blocked 後若能主動問「何時可以」會更完整。</td><td class="fb-action">blocked 後當天追蹤「何時可以」並寫進 daily,不預設外部會主動通知。</td></tr>
+              <tr><td class="fb-from">Dev-Partner</td><td>本週 daily 出席最穩定,行政執行力強。Dev-Partner 選擇 skip 互相補充,W02 第一個 daily 補上。skip ≠ no issue。</td><td class="fb-action">Dev-Partner 與 Ops-Partner 互相觀察留 W02 daily 補,勿預設無問題。</td></tr>
+              <tr><td class="fb-from">Ops-Partner(回應)</td><td>blocked 後被動等待是真實問題,自己也意識到。法務單點依賴是 W01 沒有提前處理的風險。</td><td class="fb-action">W02 起凡遇 blocked,當天追蹤「何時可以」並寫進 daily。法務 1/12 morning 首先確認收件日。</td></tr>
+            </tbody>
+          </table>
+        </details>
+            <p class="person-meta">
+              詳:<code>sprints/W01/pre-retro/ops-partner.md</code>
+            </p>
+          </div>
+        </details>
+      </div>
+
+      </div>
+    </details>
+  </section>
+
+    <section>
+    <details class="section-collapsible">
+      <summary>
+        <h2>AI 綜合建議(W01 retro 三人共識 + 證據)</h2>
+        <span class="summary-meta">三人觀察是同一系統的三個面向:跨人資訊斷鏈是 W01… · <span class="phase-chip">規劃階段(W02 plan)</span> <span class="phase-chip">執行階段(W02 daily 紀律)</span> <span class="phase-chip">檢討階段(W02 retro)</span></span>
+      </summary>
+      <div class="card">
+        <h3>W00(前 Sprint)→ W01 synthesis 落地審查</h3>
+        <p class="muted" style="margin-top:0;">W01 為首個有完整記錄的 Sprint,無 W00 synthesis 可審查。本欄作為範例結構預留,W02 retro 起正式啟用。synthesis 寫進 dashboard ≠ 加進 CLAUDE.md ≠ 下 sprint 做到 — 三層斷層任一斷就教訓白費。</p>
+        <table>
+          <thead><tr><th>階段</th><th>規矩</th><th>進 CLAUDE.md?</th><th>下 sprint 做到?</th></tr></thead>
+          <tbody>
+              <tr><td>規劃</td><td>(W00 為空白 Sprint,無 synthesis 條文可審查)</td><td>N/A</td><td class="warn">N/A — 首次 sprint</td></tr>
+          </tbody>
+        </table>
+        <div class="highlight" style="margin-top:10px;"><strong>W01 為首次 Sprint</strong> · 無上 Sprint synthesis 可審查 · <strong>W02 retro 起本環節正式啟用</strong>。本 Sprint W01 的 retro_consensus 將於 W02 retro 接受落地審查。</div>
+      </div>
+      <div class="highlight" style="margin-bottom: 12px;">三人觀察是同一系統的三個面向:<strong>跨人資訊斷鏈</strong>是 W01 核心風險 — Founder defer 後無驗收、Dev-Partner 通知延一天、Ops-Partner blocked 後被動等待,三條症狀都是「資訊知道了但沒有當天同步給其他人」。共同 root = 執行紀律初建期,跨人同步 protocol 尚未形成肌肉記憶。AI 建議分 3 階段落地:</div>
+        <div class="card">
+          <h3>規劃階段(W02 plan)</h3>
+          <ul class="consensus-list">
+            <li>Founder: defer 鏈路 2.0 — defer 原 deadline 日 MUST 在 daily 驗收(誰 surface: Dev-Partner;建議加進 CLAUDE.md)</li>
+            <li>Dev-Partner: API spec 加進 W02 plan,deadline 1/13(誰 surface: Dev-Partner 自承;individual action)</li>
+            <li>Ops-Partner: 法務確認日加進 W02 plan 第一項,1/12 morning 追確認(誰 surface: Founder;individual action)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>執行階段(W02 daily 紀律)</h3>
+          <ul class="consensus-list">
+            <li>Founder defer 規矩 2.0:defer 當天寫 + 新 deadline 日 MUST 驗收(誰 surface: Dev-Partner;建議加進 CLAUDE.md)</li>
+            <li>Client 接觸進展當天寫 daily,不隔日補(誰 surface: Ops-Partner;individual action + next retro decide 是否 codify)</li>
+            <li>blocked 後當天追蹤「何時可以」並記錄 daily(誰 surface: Founder;individual action + next retro decide 是否 codify)</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>檢討階段(W02 retro)</h3>
+          <ul class="consensus-list">
+            <li>W02 retro 開頭:三人 defer 紀律達成率 review — defer 有無附 deadline 日驗收(next retro decide)</li>
+            <li>Client-A 1/15 deadline audit:若仍無意向書,retro chain Cash KVM → PG hypothesis → 是否重評(next retro decide)</li>
+            <li>Dev-Partner & Ops-Partner 互相觀察補上(本場 skip,W02 daily 補回)(next sprint backlog)</li>
+          </ul>
+        </div>
+    </details>
+  </section>
+
+  <section>
+    <details class="section-collapsible" open>
+      <summary>
+        <h2>🎯 W01 Retro 大匯總結論(2026-01-12)</h2>
+        <span class="summary-meta">執行紀律初建期 — Cash 軸未達,跨人資訊同步 protocol 待強化</span>
+      </summary>
+      <div class="card">
+        <h3>三人 frontmatter 整合 outcome</h3>
+        <ul class="consensus-list">
+          <li><strong>Founder</strong> <span class="badge warn">執行紀律待建立</span> — Cash 主軸未達,是 PG 最大風險。defer 規矩執行了但鏈路驗收環節缺失。W02 起 defer 原 deadline 日 MUST 有驗收紀錄。處境真分 40%。</li>
+          <li><strong>Dev-Partner</strong> <span class="badge pass">技術軸穩健</span> — Demo v0.1 完成,技術交付主軸達成。defer 當天寫明規矩小改善點。API spec W02/1/13 deadline 加進 plan。處境真分 65%。</li>
+          <li><strong>Ops-Partner</strong> <span class="badge warn">行政基礎到位</span> — 帳戶 + 合約草稿完成,法務送審 blocked。blocked 後被動等待需改為主動追蹤。W02 立即確認法務收件日。處境真分 55%。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>下個 Sprint plan 必處理 input</h3>
+        <ol class="consensus-list">
+          <li>Founder: Client-B 資格審查結論確認(1/10 defer 狀態),W02/1/12 daily 首條</li>
+          <li>Founder: Client-A 1/15 deadline 追蹤,有回應當天寫 daily</li>
+          <li>Dev-Partner: API spec v0.1,deadline 1/13,加進 W02 plan 第一條</li>
+          <li>Ops-Partner: 法務收件日確認,1/12 morning 追,結果寫進 daily</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Admin / 落實項</h3>
+        <ul class="consensus-list">
+          <li>CLAUDE.md 更新 proposal:Founder defer 規矩 2.0(原 deadline 日 MUST 驗收)— W02 retro 確認是否 codify</li>
+          <li>W02 retro 開頭:三人紀律達成率 review(defer 驗收 + blocked 追蹤 + Client 進展同日)</li>
+        </ul>
+      </div>
+      <div class="highlight" style="margin-top:10px;"><strong>Outstanding:</strong> Dev-Partner 與 Ops-Partner 之間的互相觀察本場 skip — 請於 W02 第一個 daily 補上,勿預設無問題。skip ≠ no issue。</div>
+    </details>
+  </section>
+
+  <footer>
+    Generated from <code>W01/dashboard.json</code> + <code>W01/pre-retro/*.md</code> frontmatter | rebuild: <code>scripts/build-dashboard.py W01</code>
+  </footer>
+
+</div>
+</body>
+</html>

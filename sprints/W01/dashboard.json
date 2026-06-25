@@ -1,0 +1,323 @@
+{
+  "sprint": "W01",
+  "sprint_window_label": "2026-01-05 – 2026-01-11",
+  "pg_name": "Q1 PG: 首個付費客戶",
+  "pg_window": "Day 7 / 28 (2026-01-05 – 2026-02-01)",
+  "sprint_pg_calibration": "W01 覆蓋 PG 第 1-7 天。Cash 軸主目標(首份合約)本週未達 — 若 W02 Client-A 1/15 仍未給意向書,需 retro chain 重評 PG hypothesis。Dev + Ops support 軸基本到位。",
+
+  "sprint_scores": [
+    {
+      "style": "real",
+      "value": "40%",
+      "label": "處境真分(Cash weighted)",
+      "note": "Cash 主軸 0% 壓低全局。文字平權 67% 是 cope-out 數字。"
+    },
+    {
+      "style": "cope",
+      "value": "67%",
+      "label": "文字平權分(4 軸 binary)",
+      "note": "4 軸: Cash fail / Lead warn / Dev pass / Ops warn → 2/4 pass + 2 partial。"
+    },
+    {
+      "style": "info",
+      "value": "Day 7 / 28",
+      "label": "PG window 進度",
+      "note": "Q1 PG 28 天,第 7 天結束。25% 時間已用。"
+    }
+  ],
+
+  "sprint_axes": [
+    {
+      "name": "Cash 生存",
+      "target": "取得 ≥1 份新合約 / 意向書",
+      "score": "未達",
+      "score_class": "fail",
+      "why": "Client-A demo 執行完成,對方表示 1/15 前給回應;本週結束前未取得意向書。Cash KVM 0%。"
+    },
+    {
+      "name": "Lead 漏斗",
+      "target": "Pipeline 合格 lead ≥3 個",
+      "score": "部分達成",
+      "score_class": "warn",
+      "why": "識別並接觸 Client-A、Client-B;公司 Y 退出(無預算)。當前合格 lead 數 = 2,目標 3。"
+    },
+    {
+      "name": "Dev 交付",
+      "target": "Client-A 原型 v0.1 demo-ready",
+      "score": "達成",
+      "score_class": "pass",
+      "easy": true,
+      "why": "Dev-Partner 完成前後端串接 + 部署 + performance fix + walk-through。⚠️ easy-axis:純內部交付,無客戶驗收。"
+    },
+    {
+      "name": "Ops 行政",
+      "target": "財務帳開立 + 合約範本草稿",
+      "score": "部分達成",
+      "score_class": "warn",
+      "easy": true,
+      "why": "帳戶開立完成、合約草稿定稿,但法務送審 blocked(法務顧問 1/9 無法收件)。⚠️ easy-axis:帳戶 + 草稿全自控,送審依賴外部。"
+    }
+  ],
+
+  "pg_kvms": [
+    {
+      "section": "Cash 軸",
+      "name": "新合約 / 意向書",
+      "target": "≥1 份",
+      "current": "0",
+      "status": "未達",
+      "status_class": "fail"
+    },
+    {
+      "section": "Cash 軸",
+      "name": "Pipeline 合格 lead",
+      "target": "≥3 個",
+      "current": "2 個",
+      "status": "進行中",
+      "status_class": "warn"
+    },
+    {
+      "section": "Dev 軸",
+      "name": "Client-A 原型 demo v0.1",
+      "target": "demo-ready",
+      "current": "完成",
+      "status": "達成",
+      "status_class": "pass"
+    },
+    {
+      "section": "Dev 軸",
+      "name": "技術棧文件",
+      "target": "選定 + 文件化",
+      "current": "進行中(1/9)",
+      "status": "部分",
+      "status_class": "warn"
+    },
+    {
+      "section": "Ops 軸",
+      "name": "財務帳戶開立",
+      "target": "開立 + 首月入帳確認",
+      "current": "開立完成,入帳確認",
+      "status": "達成",
+      "status_class": "pass"
+    },
+    {
+      "section": "Ops 軸",
+      "name": "合約範本法務 review",
+      "target": "法務 review 完成",
+      "current": "草稿完成,送審 blocked",
+      "status": "未達",
+      "status_class": "fail"
+    }
+  ],
+
+  "pg_scores": [
+    {
+      "style": "real",
+      "value": "25%",
+      "label": "PG 處境真分",
+      "note": "Cash 軸 0% 是主軸,拉低 PG 整體真分。Dev + Ops 是 support。"
+    },
+    {
+      "style": "cope",
+      "value": "50%",
+      "label": "PG 文字平權分",
+      "note": "6 KVM: 2 pass / 2 partial / 2 fail → ~50%。"
+    },
+    {
+      "style": "info",
+      "value": "Day 7 / 28",
+      "label": "PG 時程",
+      "note": "Q1 PG 4 週 window。第一週完成。"
+    }
+  ],
+
+  "pg_hypothesis_parts": [
+    {
+      "label": "Hypothesis 1: B2B 冷啟動",
+      "text": "若 Founder 親自跑業務 + Dev-Partner 快速原型,可在 28 天內取得首份付費合約。",
+      "retro_q": "W01 後:兩個 leads 都接觸了嗎?進到報價了嗎?Client-A 1/15 回應是否意向確認?"
+    },
+    {
+      "label": "Hypothesis 2: Demo 作為銷售工具",
+      "text": "Client-A 的原型 demo 可作為銷售材料吸引同類客戶複製,加速 pipeline。",
+      "retro_q": "W01 後:demo 有對外展示了嗎?是否有 new lead 因此產生?Client-A feedback 可否用於下次 pitch?"
+    }
+  ],
+
+  "undone_per_person": {
+    "founder": [
+      {
+        "item": "Client-B lead 資格審查",
+        "status": "defer",
+        "status_class": "warn",
+        "why": "1/8 defer → 1/10 deadline,但 1/10 無 daily 驗收紀錄。W02 retro 前需確認真實狀態。"
+      },
+      {
+        "item": "報價單寄送 Client-A",
+        "status": "未做",
+        "status_class": "fail",
+        "why": "尚未進入報價討論,需等 1/15 對方回應後再動。"
+      }
+    ],
+    "dev-partner": [
+      {
+        "item": "技術棧文件(API spec)",
+        "status": "defer",
+        "status_class": "warn",
+        "why": "1/7 defer → 1/9 deadline(文件)+ W02/1/13(API spec)。文件部分進行中。"
+      }
+    ],
+    "ops-partner": [
+      {
+        "item": "合約範本送法務審核",
+        "status": "blocked",
+        "status_class": "fail",
+        "why": "法務顧問 1/9 無法收件,最快 1/12 送出。Ops-Partner 需主動確認收件日。"
+      }
+    ]
+  },
+
+  "founder_retro_feedback": {
+    "title": "其他人對 Founder 觀察的補充 + 本人回應(W01 retro 大匯總)",
+    "items": [
+      {
+        "from": "Dev-Partner",
+        "observation": "Founder 在 1/8 daily 提到 defer Client-B 至 1/10,但 1/10 沒有 daily 驗收紀錄,defer 鏈路斷掉。",
+        "action": "每次 defer:① 當天寫原因 + 新 deadline;② 新 deadline 當天 daily MUST 有驗收紀錄。"
+      },
+      {
+        "from": "Ops-Partner",
+        "observation": "Client-A demo 結果 1/8 有當天寫(好),但 1/7 defer 是 1/8 才看到,影響 Ops 行政方向判斷一天。",
+        "action": "Client 接觸有進展 → 當天 daily 寫,不隔日補。"
+      },
+      {
+        "from": "Founder(回應)",
+        "observation": "兩點成立。W01 daily 紀律自評 60 分。defer 鏈路斷點確實存在。",
+        "action": "W02 起:defer 新 deadline 日當天必有驗收紀錄;Client 進展當天寫 daily。"
+      }
+    ]
+  },
+
+  "dev-partner_retro_feedback": {
+    "title": "其他人對 Dev-Partner 觀察的補充 + 本人回應(W01 retro 大匯總)",
+    "items": [
+      {
+        "from": "Founder",
+        "observation": "1/6 demo 順利,但 1/7 defer API spec 後隔天才在 daily 補寫,造成跨人資訊同步慢一天。",
+        "action": "defer 當天 daily MUST 寫明,不等隔天補。"
+      },
+      {
+        "from": "Ops-Partner",
+        "observation": "Dev-Partner W01 三天 daily 全部更新,執行習慣是三人中最穩定的。",
+        "action": "繼續保持;Dev-Partner 與 Ops-Partner 互相觀察本場 skip,W02 第一個 daily 補上。"
+      },
+      {
+        "from": "Dev-Partner(回應)",
+        "observation": "1/7 defer 確實漏寫當天,會改進。API spec 預計 W02/1/13 前完成。",
+        "action": "API spec 加進 W02 plan 並標 deadline 1/13。"
+      }
+    ]
+  },
+
+  "ops-partner_retro_feedback": {
+    "title": "其他人對 Ops-Partner 觀察的補充 + 本人回應(W01 retro 大匯總)",
+    "items": [
+      {
+        "from": "Founder",
+        "observation": "1/6 主動追付款方式確認很好,有推進感。法務 blocked 後若能主動問「何時可以」會更完整。",
+        "action": "blocked 後當天追蹤「何時可以」並寫進 daily,不預設外部會主動通知。"
+      },
+      {
+        "from": "Dev-Partner",
+        "observation": "本週 daily 出席最穩定,行政執行力強。Dev-Partner 選擇 skip 互相補充,W02 第一個 daily 補上。skip ≠ no issue。",
+        "action": "Dev-Partner 與 Ops-Partner 互相觀察留 W02 daily 補,勿預設無問題。"
+      },
+      {
+        "from": "Ops-Partner(回應)",
+        "observation": "blocked 後被動等待是真實問題,自己也意識到。法務單點依賴是 W01 沒有提前處理的風險。",
+        "action": "W02 起凡遇 blocked,當天追蹤「何時可以」並寫進 daily。法務 1/12 morning 首先確認收件日。"
+      }
+    ]
+  },
+
+  "retro_consensus": {
+    "synthesis_intro": "三人觀察是同一系統的三個面向:<strong>跨人資訊斷鏈</strong>是 W01 核心風險 — Founder defer 後無驗收、Dev-Partner 通知延一天、Ops-Partner blocked 後被動等待,三條症狀都是「資訊知道了但沒有當天同步給其他人」。共同 root = 執行紀律初建期,跨人同步 protocol 尚未形成肌肉記憶。AI 建議分 3 階段落地:",
+    "synthesis_phases": [
+      {
+        "name": "規劃階段(W02 plan)",
+        "items": [
+          "Founder: defer 鏈路 2.0 — defer 原 deadline 日 MUST 在 daily 驗收(誰 surface: Dev-Partner;建議加進 CLAUDE.md)",
+          "Dev-Partner: API spec 加進 W02 plan,deadline 1/13(誰 surface: Dev-Partner 自承;individual action)",
+          "Ops-Partner: 法務確認日加進 W02 plan 第一項,1/12 morning 追確認(誰 surface: Founder;individual action)"
+        ]
+      },
+      {
+        "name": "執行階段(W02 daily 紀律)",
+        "items": [
+          "Founder defer 規矩 2.0:defer 當天寫 + 新 deadline 日 MUST 驗收(誰 surface: Dev-Partner;建議加進 CLAUDE.md)",
+          "Client 接觸進展當天寫 daily,不隔日補(誰 surface: Ops-Partner;individual action + next retro decide 是否 codify)",
+          "blocked 後當天追蹤「何時可以」並記錄 daily(誰 surface: Founder;individual action + next retro decide 是否 codify)"
+        ]
+      },
+      {
+        "name": "檢討階段(W02 retro)",
+        "items": [
+          "W02 retro 開頭:三人 defer 紀律達成率 review — defer 有無附 deadline 日驗收(next retro decide)",
+          "Client-A 1/15 deadline audit:若仍無意向書,retro chain Cash KVM → PG hypothesis → 是否重評(next retro decide)",
+          "Dev-Partner & Ops-Partner 互相觀察補上(本場 skip,W02 daily 補回)(next sprint backlog)"
+        ]
+      }
+    ]
+  },
+
+  "retro_summary": {
+    "title": "W01 Retro 大匯總結論(2026-01-12)",
+    "subtitle": "執行紀律初建期 — Cash 軸未達,跨人資訊同步 protocol 待強化",
+    "per_person": [
+      {
+        "name": "Founder",
+        "shift_label": "執行紀律待建立",
+        "shift_class": "warn",
+        "text": "Cash 主軸未達,是 PG 最大風險。defer 規矩執行了但鏈路驗收環節缺失。W02 起 defer 原 deadline 日 MUST 有驗收紀錄。處境真分 40%。"
+      },
+      {
+        "name": "Dev-Partner",
+        "shift_label": "技術軸穩健",
+        "shift_class": "pass",
+        "text": "Demo v0.1 完成,技術交付主軸達成。defer 當天寫明規矩小改善點。API spec W02/1/13 deadline 加進 plan。處境真分 65%。"
+      },
+      {
+        "name": "Ops-Partner",
+        "shift_label": "行政基礎到位",
+        "shift_class": "warn",
+        "text": "帳戶 + 合約草稿完成,法務送審 blocked。blocked 後被動等待需改為主動追蹤。W02 立即確認法務收件日。處境真分 55%。"
+      }
+    ],
+    "next_sprint_plan_inputs": [
+      "Founder: Client-B 資格審查結論確認(1/10 defer 狀態),W02/1/12 daily 首條",
+      "Founder: Client-A 1/15 deadline 追蹤,有回應當天寫 daily",
+      "Dev-Partner: API spec v0.1,deadline 1/13,加進 W02 plan 第一條",
+      "Ops-Partner: 法務收件日確認,1/12 morning 追,結果寫進 daily"
+    ],
+    "admin": [
+      "CLAUDE.md 更新 proposal:Founder defer 規矩 2.0(原 deadline 日 MUST 驗收)— W02 retro 確認是否 codify",
+      "W02 retro 開頭:三人紀律達成率 review(defer 驗收 + blocked 追蹤 + Client 進展同日)"
+    ],
+    "outstanding": "Dev-Partner 與 Ops-Partner 之間的互相觀察本場 skip — 請於 W02 第一個 daily 補上,勿預設無問題。skip ≠ no issue。"
+  },
+
+  "prior_sprint_audit": {
+    "title": "W00(前 Sprint)→ W01 synthesis 落地審查",
+    "intro": "W01 為首個有完整記錄的 Sprint,無 W00 synthesis 可審查。本欄作為範例結構預留,W02 retro 起正式啟用。synthesis 寫進 dashboard ≠ 加進 CLAUDE.md ≠ 下 sprint 做到 — 三層斷層任一斷就教訓白費。",
+    "rows": [
+      {
+        "phase": "規劃",
+        "rule": "(W00 為空白 Sprint,無 synthesis 條文可審查)",
+        "in_claude_md": "N/A",
+        "applied": "N/A — 首次 sprint",
+        "status_class": "warn"
+      }
+    ],
+    "verdict": "<strong>W01 為首次 Sprint</strong> · 無上 Sprint synthesis 可審查 · <strong>W02 retro 起本環節正式啟用</strong>。本 Sprint W01 的 retro_consensus 將於 W02 retro 接受落地審查。"
+  }
+}

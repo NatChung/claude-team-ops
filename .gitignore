@@ -1,0 +1,24 @@
+.DS_Store
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.claude/scheduled_tasks.json
+tmp/
+*.pyc
+__pycache__/
+node_modules/
+.env
+.env.local
+.playwright-mcp/
+
+# Python venv (system Python on macOS is externally managed)
+.venv/
+venv/
+
+# Ops email notification — defense-in-depth, never commit credentials/tokens
+**/credentials.json
+**/token-*.json
+**/snooze-until.iso
+**/last-surface.json
+**/ops.log
+**/ops.log.[0-9]
+*credentials*.json
